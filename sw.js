@@ -1,4 +1,4 @@
-const CACHE = "sm-inventory-v21";
+const CACHE = "sm-inventory-v22";
 const FILES = ["/", "/index.html", "/styles.css", "/app.js", "/cloud-sync.js", "/firebase-config.js", "/manifest.webmanifest", "/marble-mark.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (new URL(event.request.url).pathname.startsWith("/api/")) return;
   event.respondWith(
-    fetch(event.request).then((response) => {
+    fetch(event.request, { cache: "no-cache" }).then((response) => {
       if (!response.ok || new URL(event.request.url).origin !== self.location.origin) return response;
       const copy = response.clone();
       event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
