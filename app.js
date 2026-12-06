@@ -517,9 +517,11 @@ function catalogPage() {
   const intro = `<div class="tile-catalog-intro"><p class="eyebrow">TILE COLLECTION</p><h1>Tile designs</h1><p>Browse tile design previews, product names and sizes.</p></div>`;
   const header = `<header class="tile-catalog-header"><a class="brand" href="#" aria-label="Marble Tiles by Bawa Infotech"><img class="brand-mark" src="marble-mark.png" alt=""><span class="brand-name">MARBLE TILES<small>BAWA INFOTECH</small></span></a><div class="tile-catalog-header-actions"><button type="button" class="button button-secondary" data-action="catalog-share-all">${icon("users", 16)} Share full catalog</button></div></header>`;
   const toolbar = `<div class="tile-catalog-toolbar"><label class="table-search">${icon("search", 17)}<input id="catalog-search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search designs..." aria-label="Search tile designs" value="${escapeHTML(catalogQuery)}"></label><select id="catalog-category-filter" class="filter-button" aria-label="Filter by category"><option value="">All categories</option>${categories.map((category) => `<option value="${escapeHTML(category)}" ${catalogCategory === category ? "selected" : ""}>${escapeHTML(category)}</option>`).join("")}</select><select id="catalog-size-filter" class="filter-button" aria-label="Filter by size"><option value="">All sizes</option>${sizes.map((size) => `<option value="${escapeHTML(size)}" ${catalogSize === size ? "selected" : ""}>${escapeHTML(size)}</option>`).join("")}</select><span class="tile-catalog-count">${products.length} ${products.length === 1 ? "design" : "designs"}</span></div>`;
-  const cards = products.length
-    ? `<div class="tile-design-grid">${products.map((product, index) => `<article class="tile-design-card"><button type="button" class="tile-art-trigger" data-catalog-view="${escapeHTML(product.id)}" aria-label="View ${escapeHTML(product.name)} image full size">${catalogImageMarkup(product, index)}<span class="tile-art-hint">View full size</span></button><div class="tile-design-info"><span class="category-pill">${escapeHTML(product.category || "Tile")}</span><h2>${escapeHTML(product.name)}</h2><p>Size <b>${escapeHTML(product.size || "Not specified")}</b></p><div class="tile-design-actions"><button type="button" class="button button-secondary" data-catalog-image="${escapeHTML(product.id)}">${icon("download", 14)} ${product.imageData ? "Change image" : "Add image"}</button>${product.imageData ? `<button type="button" class="link-button" data-catalog-remove-image="${escapeHTML(product.id)}">Remove</button>` : ""}<button type="button" class="button button-primary" data-catalog-share="${escapeHTML(product.id)}">${icon("users", 14)} WhatsApp</button><input class="catalog-image-input" type="file" accept="image/*" data-catalog-file="${escapeHTML(product.id)}" aria-label="Choose image for ${escapeHTML(product.name)}"></div></div></article>`).join("")}</div>`
-    : `<div class="tile-catalog-empty"><b>No matching tile designs</b><p>Try changing the search, category or size.</p></div>`;
+  const cards = `<div class="tile-design-grid">${[...data.products].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((product, index) => {
+    const visible = products.some((item) => item.id === product.id);
+    const searchText = `${product.name} ${product.category || ""} ${product.size || ""}`.toLocaleLowerCase();
+    return `<article class="tile-design-card" data-catalog-search="${escapeHTML(searchText)}" data-catalog-category="${escapeHTML(product.category || "")}" data-catalog-size="${escapeHTML(product.size || "")}" ${visible ? "" : "hidden"}><button type="button" class="tile-art-trigger" data-catalog-view="${escapeHTML(product.id)}" aria-label="View ${escapeHTML(product.name)} image full size">${catalogImageMarkup(product, index)}<span class="tile-art-hint">View full size</span></button><div class="tile-design-info"><span class="category-pill">${escapeHTML(product.category || "Tile")}</span><h2>${escapeHTML(product.name)}</h2><p>Size <b>${escapeHTML(product.size || "Not specified")}</b></p><div class="tile-design-actions"><button type="button" class="button button-secondary" data-catalog-image="${escapeHTML(product.id)}">${icon("download", 14)} ${product.imageData ? "Change image" : "Add image"}</button>${product.imageData ? `<button type="button" class="link-button" data-catalog-remove-image="${escapeHTML(product.id)}">Remove</button>` : ""}<button type="button" class="button button-primary" data-catalog-share="${escapeHTML(product.id)}">${icon("users", 14)} WhatsApp</button><input class="catalog-image-input" type="file" accept="image/*" data-catalog-file="${escapeHTML(product.id)}" aria-label="Choose image for ${escapeHTML(product.name)}"></div></div></article>`;
+  }).join("")}</div><div class="tile-catalog-empty" ${products.length ? "hidden" : ""}><b>No matching tile designs</b><p>Try changing the search, category or size.</p></div>`;
   return `<main class="tile-catalog-page"><section class="tile-catalog-content">${intro}${header}${toolbar}${cards}<p class="tile-catalog-note">Design previews are illustrative; actual tile patterns and colours may differ.</p></section></main>`;
 }
 
@@ -713,6 +715,12 @@ function openModal(title, content, submitLabel, onSubmit, size = "") {
     const formData = new FormData(event.currentTarget);
     if (onSubmit(formData) !== false) root.innerHTML = "";
   });
+  root.querySelector("#modal-form").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.matches("[data-integer-input]")) {
+      event.preventDefault();
+      event.target.blur();
+    }
+  });
   root.querySelectorAll('[data-action="close-modal"]').forEach((button) => button.addEventListener("click", () => { root.innerHTML = ""; }));
   root.querySelector(".modal-backdrop").addEventListener("click", (event) => {
     if (event.target === event.currentTarget) root.innerHTML = "";
@@ -722,10 +730,12 @@ function openModal(title, content, submitLabel, onSubmit, size = "") {
 
 function field(label, name, options = {}) {
   const { type = "text", value = "", placeholder = "", required = true, min, step, hint, rows, maxLength } = options;
+  const isInteger = type === "number";
   if (options.suggestions) return `<label class="form-field"><span>${escapeHTML(label)}</span><input name="${name}" type="text" list="${name}-suggestions" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}" ${required ? "required" : ""}><datalist id="${name}-suggestions">${options.suggestions.map((suggestion) => `<option value="${escapeHTML(suggestion)}">`).join("")}</datalist>${hint ? `<small>${escapeHTML(hint)}</small>` : ""}</label>`;
   if (options.choices) return `<label class="form-field"><span>${escapeHTML(label)}</span><select name="${name}" ${required ? "required" : ""}>${options.choices.map(([val, text]) => `<option value="${escapeHTML(val)}" ${value === val ? "selected" : ""}>${escapeHTML(text)}</option>`).join("")}</select></label>`;
   if (rows) return `<label class="form-field"><span>${escapeHTML(label)}</span><textarea name="${name}" rows="${rows}" placeholder="${escapeHTML(placeholder)}" ${required ? "required" : ""}>${escapeHTML(value)}</textarea>${hint ? `<small>${escapeHTML(hint)}</small>` : ""}</label>`;
-  return `<label class="form-field"><span>${escapeHTML(label)}</span><input name="${name}" type="${type}" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}" ${required ? "required" : ""} ${min !== undefined ? `min="${min}"` : ""} ${step ? `step="${step}"` : ""} ${maxLength ? `maxlength="${maxLength}"` : ""}>${hint ? `<small>${escapeHTML(hint)}</small>` : ""}</label>`;
+  const mobileIntegerAttributes = isInteger ? 'inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" data-integer-input' : "";
+  return `<label class="form-field"><span>${escapeHTML(label)}</span><input name="${name}" type="${isInteger ? "text" : type}" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}" ${required ? "required" : ""} ${isInteger ? "" : min !== undefined ? `min="${min}"` : ""} ${isInteger ? "" : step ? `step="${step}"` : ""} ${isInteger ? "" : maxLength ? `maxlength="${maxLength}"` : ""} ${mobileIntegerAttributes}>${hint ? `<small>${escapeHTML(hint)}</small>` : ""}</label>`;
 }
 
 function openProductForm(product = null) {
@@ -736,16 +746,20 @@ function openProductForm(product = null) {
     const sku = formData.get("sku").trim();
     const category = formData.get("category").trim();
     const boxSize = Number(formData.get("piecesPerBox"));
+    const stock = Number(formData.get("stock"));
+    const reorder = Number(formData.get("reorder"));
     if (!category) return showToast("Enter a category name."), false;
     if (!Number.isInteger(boxSize) || boxSize < 1) return showToast("Pieces per box must be a whole number greater than zero."), false;
+    if (!Number.isInteger(stock) || stock < 0) return showToast("Stock must be a non-negative whole number."), false;
+    if (!Number.isInteger(reorder) || reorder < 0) return showToast("Reorder point must be a non-negative whole number."), false;
     const duplicate = data.products.find((item) => item.sku.toLowerCase() === sku.toLowerCase() && item.id !== product?.id);
     if (duplicate) return showToast("That batch no.- is already in use."), false;
     if (product) {
       const previousStock = product.stock;
-      Object.assign(product, { name, sku, category, size: formData.get("size").trim(), location: formData.get("location").trim(), piecesPerBox: boxSize, stock: Number(formData.get("stock")), reorder: Number(formData.get("reorder")) });
+      Object.assign(product, { name, sku, category, size: formData.get("size").trim(), location: formData.get("location").trim(), piecesPerBox: boxSize, stock, reorder });
       if (product.stock !== previousStock) addMovement(product.id, product.stock - previousStock, "Manual adjustment", "Product edit");
     } else {
-      data.products.unshift({ id: crypto.randomUUID(), name, sku, category, size: formData.get("size").trim(), location: formData.get("location").trim(), piecesPerBox: boxSize, stock: Number(formData.get("stock")), reorder: Number(formData.get("reorder")) });
+      data.products.unshift({ id: crypto.randomUUID(), name, sku, category, size: formData.get("size").trim(), location: formData.get("location").trim(), piecesPerBox: boxSize, stock, reorder });
     }
     save();
     render();
@@ -863,7 +877,7 @@ function openSampleSaleForm() {
   const productRows = data.products.map((product) => {
     const searchText = `${product.name} ${product.sku || ""} ${product.category || ""} ${product.size || ""}`.toLocaleLowerCase();
     const unavailable = product.stock <= 0;
-    return `<div class="sample-sale-row ${unavailable ? "unavailable" : ""}" data-sample-row data-search="${escapeHTML(searchText)}"><label class="sample-product-choice"><input type="checkbox" name="sampleProduct" value="${escapeHTML(product.id)}" data-sample-product ${unavailable ? "disabled" : ""}><span class="sample-product-copy"><b>${escapeHTML(product.name)}</b><small>${escapeHTML(product.size || product.category || "Tile")} · Available ${escapeHTML(formatStock(product.stock, product))} (${product.stock} pcs)</small></span></label><label class="sample-quantity-field"><span>Pieces</span><input type="number" data-sample-quantity min="1" max="${product.stock}" step="1" value="1" disabled aria-label="Quantity for Sales Multiple item ${escapeHTML(product.name)}"></label></div>`;
+    return `<div class="sample-sale-row ${unavailable ? "unavailable" : ""}" data-sample-row data-search="${escapeHTML(searchText)}"><label class="sample-product-choice"><input type="checkbox" name="sampleProduct" value="${escapeHTML(product.id)}" data-sample-product ${unavailable ? "disabled" : ""}><span class="sample-product-copy"><b>${escapeHTML(product.name)}</b><small>${escapeHTML(product.size || product.category || "Tile")} · Available ${escapeHTML(formatStock(product.stock, product))} (${product.stock} pcs)</small></span></label><label class="sample-quantity-field"><span>Pieces</span><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" data-integer-input data-sample-quantity min="1" max="${product.stock}" value="1" disabled aria-label="Quantity for Sales Multiple item ${escapeHTML(product.name)}"></label></div>`;
   }).join("");
   const content = `<div class="form-grid sample-sale-fields">${field("Customer", "contactId", { choices: contactChoices("Sale") })}${field("Date", "date", { type: "date", value: dateInputValue() })}${field("Vehicle number (optional)", "vehicleNumber", { placeholder: "Enter vehicle number if available", required: false, maxLength: 40 })}<p class="form-note">Choose one or more designs. Each selected design is recorded as a sale, and its stock is reduced by the quantity entered.</p></div><section class="sample-sale-products" aria-labelledby="sample-sale-products-title"><div class="sample-sale-list-heading"><span><b id="sample-sale-products-title">Selected designs</b><small>Choose the designs and enter 1 or 2 pieces per item as needed.</small></span><b id="sample-sale-selected-count">0 selected</b></div><label class="table-search sample-sale-search">${icon("search", 17)}<input id="sample-sale-product-search" type="search" autocomplete="off" placeholder="Search designs..." aria-label="Search Sales Multiple products"></label><div class="sample-sale-list">${productRows}</div></section>`;
   openModal("Record Sales Multiple", content, "Record Sales Multiple", (formData) => {
@@ -1280,8 +1294,12 @@ function bindCatalogEvents() {
     stockLine.append(value);
     sizeLine.after(stockLine);
   });
+  const catalogCards = [...document.querySelectorAll(".tile-design-card")];
+  const catalogCount = document.querySelector(".tile-catalog-count");
+  const catalogEmpty = document.querySelector(".tile-catalog-empty");
   document.querySelector("#catalog-search").addEventListener("input", (event) => {
-    const searchTerm = event.currentTarget.value.trim();
+    const input = event.currentTarget;
+    const searchTerm = input.value.trim();
     if (searchTerm === CATALOG_ACCESS_CODE) {
       catalogMode = false;
       page = "Dashboard";
@@ -1292,12 +1310,20 @@ function bindCatalogEvents() {
       render();
       return;
     }
-    catalogQuery = event.currentTarget.value;
-    const position = event.currentTarget.selectionStart;
-    rerender();
-    const replacement = document.querySelector("#catalog-search");
-    replacement.focus();
-    replacement.setSelectionRange(position, position);
+    catalogQuery = input.value;
+    const normalizedTerm = searchTerm.toLocaleLowerCase();
+    const category = document.querySelector("#catalog-category-filter").value;
+    const size = document.querySelector("#catalog-size-filter").value;
+    let visibleCount = 0;
+    for (const card of catalogCards) {
+      const visible = card.dataset.catalogSearch.includes(normalizedTerm)
+        && (!category || card.dataset.catalogCategory === category)
+        && (!size || card.dataset.catalogSize === size);
+      card.hidden = !visible;
+      if (visible) visibleCount += 1;
+    }
+    catalogCount.textContent = `${visibleCount} ${visibleCount === 1 ? "design" : "designs"}`;
+    catalogEmpty.hidden = visibleCount > 0;
   });
   document.querySelector("#catalog-category-filter").addEventListener("change", (event) => {
     catalogCategory = event.currentTarget.value;
