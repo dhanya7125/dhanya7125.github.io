@@ -1,10 +1,8 @@
 MARBLE TILES - IPHONE INSTALL
 
-1. On a PC, extract the iPhone PWA ZIP to a folder.
-2. Open Netlify Drop (https://app.netlify.com/drop) and sign in or create a free account.
-3. Drag the extracted ios-pwa folder to the page and wait for its HTTPS website link.
-4. On the iPhone, open that link in Safari, then tap Share > Add to Home Screen > Add.
-5. After that one-time setup, tap the Marble Tiles icon to open the app.
+1. On iPhone, open https://dhanya7125.github.io/ in Safari.
+2. Tap Share > Add to Home Screen > Add.
+3. After that one-time setup, tap the Marble Tiles icon to open the app.
 
 The app stores records on this iPhone and works offline after its first online load.
 It does not include your PC inventory data. Use Manage > Backup & restore to export a backup.
