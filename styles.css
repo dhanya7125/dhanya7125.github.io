@@ -560,6 +560,7 @@ body[data-theme="dark"] .theme-option.selected { border-color: #71917c; }
   .catalog-toolbar { min-height: 55px; padding: 9px 11px; }
   .catalog-searches { grid-template-columns: 1fr; }
   .table-search { width: 100%; }
+  input[type="search"] { font-size: 16px; }
   .toolbar-right { gap: 7px; font-size: 9px; }
   th { padding: 0 10px; }
   td { padding: 7px 10px; }

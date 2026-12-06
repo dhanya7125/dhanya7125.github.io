@@ -1,4 +1,4 @@
-const CACHE = "sm-inventory-v22";
+const CACHE = "sm-inventory-v23";
 const FILES = ["/", "/index.html", "/styles.css", "/app.js", "/cloud-sync.js", "/firebase-config.js", "/manifest.webmanifest", "/marble-mark.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
